@@ -1,0 +1,32 @@
+# terraform.tfvars — НЕ коммитить в Git (содержит ключи и ID)
+# Пример заполнения:
+
+cloud_id            = "b1g..."
+folder_id           = "b1g..."
+service_account_key = file("./sa-key.json")
+s3_access_key       = "AQAC..."
+s3_secret_key       = "Ay..."
+
+network_name = "credit-scoring-vpc"
+
+subnets = {
+  app-a = {
+    name = "credit-scoring-app-a"
+    zone = "ru-central1-a"
+    cidr = "10.0.1.0/24"
+  }
+  app-b = {
+    name = "credit-scoring-app-b"
+    zone = "ru-central1-b"
+    cidr = "10.0.2.0/24"
+  }
+  gpu-a = {
+    name = "credit-scoring-gpu-a"
+    zone = "ru-central1-a"
+    cidr = "10.0.3.0/24"
+  }
+}
+
+whitelist_for_masters = [
+  "1.2.3.4/32",
+]

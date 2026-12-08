@@ -1,0 +1,171 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: monitoring
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboards-provider
+  namespace: monitoring
+data:
+  dashboards.yml: |
+    apiVersion: 1
+    providers:
+      - name: default
+        folder: ""
+        type: file
+        disableDeletion: false
+        updateIntervalSeconds: 30
+        options:
+          path: /var/lib/grafana/dashboards
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: credit-mlops-dashboard
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"
+data:
+  credit-mlops.json: |
+    {
+      "title": "Credit Scoring MLOps",
+      "uid": "credit-mlops",
+      "panels": [
+        {
+          "title": "Request Rate (RPS)",
+          "type": "timeseries",
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 0},
+          "targets": [
+            {"expr": "rate(http_requests_total{job=\"credit-backend\"}[5m])", "legendFormat": "RPS"}
+          ]
+        },
+        {
+          "title": "Latency p50/p95/p99",
+          "type": "timeseries",
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 0},
+          "targets": [
+            {"expr": "histogram_quantile(0.50, rate(http_request_duration_seconds_bucket{job=\"credit-backend\"}[5m]))", "legendFormat": "p50"},
+            {"expr": "histogram_quantile(0.95, rate(http_request_duration_seconds_bucket{job=\"credit-backend\"}[5m]))", "legendFormat": "p95"},
+            {"expr": "histogram_quantile(0.99, rate(http_request_duration_seconds_bucket{job=\"credit-backend\"}[5m]))", "legendFormat": "p99"}
+          ]
+        },
+        {
+          "title": "Error Rate (5xx)",
+          "type": "stat",
+          "gridPos": {"h": 8, "w": 6, "x": 0, "y": 8},
+          "targets": [
+            {"expr": "rate(http_requests_total{job=\"credit-backend\", status=~\"5..\"}[5m]) / rate(http_requests_total{job=\"credit-backend\"}[5m]) * 100", "legendFormat": "Error %"}
+          ]
+        },
+        {
+          "title": "Model Inference p99",
+          "type": "stat",
+          "gridPos": {"h": 8, "w": 6, "x": 6, "y": 8},
+          "targets": [
+            {"expr": "histogram_quantile(0.99, rate(model_inference_latency_seconds_bucket[5m]))", "legendFormat": "p99 (s)"}
+          ]
+        },
+        {
+          "title": "Prediction Distribution",
+          "type": "piechart",
+          "gridPos": {"h": 8, "w": 6, "x": 12, "y": 8},
+          "targets": [
+            {"expr": "sum by (predicted_class) (rate(model_predictions_total[5m]))", "legendFormat": "{{predicted_class}}"}
+          ]
+        },
+        {
+          "title": "Pod CPU Usage",
+          "type": "timeseries",
+          "gridPos": {"h": 8, "w": 12, "x": 0, "y": 16},
+          "targets": [
+            {"expr": "rate(container_cpu_usage_seconds_total{namespace=\"default\", pod=~\"credit-backend.*\"}[5m])", "legendFormat": "{{pod}}"}
+          ]
+        },
+        {
+          "title": "Pod Memory",
+          "type": "timeseries",
+          "gridPos": {"h": 8, "w": 12, "x": 12, "y": 16},
+          "targets": [
+            {"expr": "container_memory_working_set_bytes{namespace=\"default\", pod=~\"credit-backend.*\"}", "legendFormat": "{{pod}}"}
+          ]
+        },
+        {
+          "title": "Active Alerts",
+          "type": "stat",
+          "gridPos": {"h": 8, "w": 8, "x": 0, "y": 24},
+          "targets": [
+            {"expr": "count(ALERTS{alertstate=\"firing\"})", "legendFormat": "Firing"}
+          ]
+        },
+        {
+          "title": "VictoriaMetrics Series",
+          "type": "stat",
+          "gridPos": {"h": 8, "w": 8, "x": 8, "y": 24},
+          "targets": [
+            {"expr": "vm_rows", "legendFormat": "Rows"}
+          ]
+        },
+        {
+          "title": "VictoriaMetrics Ingestion Rate",
+          "type": "timeseries",
+          "gridPos": {"h": 8, "w": 8, "x": 16, "y": 24},
+          "targets": [
+            {"expr": "rate(vm_rows_inserted_total[5m])", "legendFormat": "rows/s"}
+          ]
+        },
+        {
+          "title": "Drift Detected",
+          "type": "stat",
+          "gridPos": {"h": 8, "w": 6, "x": 0, "y": 32},
+          "targets": [
+            {"expr": "drift_detected", "legendFormat": "drift"}
+          ]
+        },
+        {
+          "title": "Share of Drifted Columns",
+          "type": "gauge",
+          "gridPos": {"h": 8, "w": 6, "x": 6, "y": 32},
+          "targets": [
+            {"expr": "drift_share_of_columns", "legendFormat": "share"}
+          ]
+        },
+        {
+          "title": "Model F1 (baseline vs current)",
+          "type": "timeseries",
+          "gridPos": {"h": 8, "w": 6, "x": 12, "y": 32},
+          "targets": [
+            {"expr": "model_f1_score", "legendFormat": "{{period}}"}
+          ]
+        },
+        {
+          "title": "Target PSI (concept drift)",
+          "type": "timeseries",
+          "gridPos": {"h": 8, "w": 6, "x": 18, "y": 32},
+          "targets": [
+            {"expr": "drift_target_psi", "legendFormat": "psi"}
+          ]
+        },
+        {
+          "title": "Backend Logs (Loki)",
+          "type": "logs",
+          "gridPos": {"h": 10, "w": 24, "x": 0, "y": 40},
+          "datasource": {"type": "loki", "uid": "loki"},
+          "targets": [
+            {"expr": "{kubernetes_namespace=\"default\", container=\"backend\"} | json", "refId": "A"}
+          ],
+          "options": {"showTime": true, "wrapLogMessage": true, "sortOrder": "Descending"}
+        },
+        {
+          "title": "Prediction Events (Loki, event=prediction)",
+          "type": "logs",
+          "gridPos": {"h": 10, "w": 24, "x": 0, "y": 50},
+          "datasource": {"type": "loki", "uid": "loki"},
+          "targets": [
+            {"expr": "{kubernetes_namespace=\"default\", container=\"backend\"} |= `\"event\":\"prediction\"`", "refId": "A"}
+          ],
+          "options": {"showTime": true, "wrapLogMessage": true, "sortOrder": "Descending"}
+        }
+      ]
+    }

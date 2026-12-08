@@ -1,0 +1,120 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: alertmanager-config
+  namespace: monitoring
+data:
+  alertmanager.yml: |
+    global:
+      resolve_timeout: 5m
+
+    route:
+      receiver: default
+      group_by: ["alertname", "severity"]
+      group_wait: 30s
+      group_interval: 5m
+      repeat_interval: 4h
+      routes:
+        - receiver: critical
+          matchers:
+            - severity = critical
+          repeat_interval: 1h
+        - receiver: warning
+          matchers:
+            - severity = warning
+          repeat_interval: 8h
+
+    receivers:
+      - name: default
+        webhook_configs:
+          - url: http://credit-backend.default.svc.cluster.local:80/webhook/alert
+            send_resolved: true
+
+      - name: critical
+        webhook_configs:
+          - url: http://credit-backend.default.svc.cluster.local:80/webhook/alert
+            send_resolved: true
+        # TODO: add Telegram/Slack/PagerDuty receiver
+        # telegram_configs:
+        #   - bot_token: "YOUR_BOT_TOKEN"
+        #     chat_id: "YOUR_CHAT_ID"
+        #     message: |
+        #       alertname: {{ .CommonLabels.alertname }}
+        #       severity: {{ .CommonLabels.severity }}
+        #       summary: {{ .Annotations.summary }}
+
+      - name: warning
+        webhook_configs:
+          - url: http://credit-backend.default.svc.cluster.local:80/webhook/alert
+            send_resolved: true
+
+    inhibit_rules:
+      - source_matchers:
+          - severity = critical
+        target_matchers:
+          - severity = warning
+        equal: ["alertname"]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: alertmanager
+  namespace: monitoring
+  labels:
+    app: alertmanager
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: alertmanager
+  template:
+    metadata:
+      labels:
+        app: alertmanager
+    spec:
+      containers:
+        - name: alertmanager
+          image: prom/alertmanager:v0.27.0
+          args:
+            - "--config.file=/etc/alertmanager/alertmanager.yml"
+            - "--storage.path=/alertmanager"
+          ports:
+            - name: http
+              containerPort: 9093
+          volumeMounts:
+            - name: config
+              mountPath: /etc/alertmanager
+            - name: storage
+              mountPath: /alertmanager
+          readinessProbe:
+            httpGet:
+              path: /-/ready
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              cpu: 200m
+              memory: 256Mi
+      volumes:
+        - name: config
+          configMap:
+            name: alertmanager-config
+        - name: storage
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: alertmanager
+  namespace: monitoring
+spec:
+  selector:
+    app: alertmanager
+  ports:
+    - name: http
+      port: 9093
+      targetPort: http

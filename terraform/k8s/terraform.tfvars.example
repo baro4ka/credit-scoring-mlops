@@ -1,0 +1,29 @@
+# terraform.tfvars — НЕ коммитить в Git
+# Значения network_id и subnet_ids берутся из outputs каталога network/
+
+cloud_id            = "b1g..."
+folder_id           = "b1g..."
+service_account_key = file("../network/sa-key.json")
+s3_access_key       = "AQAC..."
+s3_secret_key       = "Ay..."
+
+network_id = "e9b..."
+subnet_ids = {
+  "app-a" = "e9b..."
+  "app-b" = "e9b..."
+  "gpu-a" = "e9b..."
+}
+
+# Security group IDs — из outputs каталога network/
+sg_master_id   = "9pk..."
+sg_worker_id   = "9pk..."
+sg_internal_id = "9pk..."
+
+k8s_version    = "1.30"
+cpu_node_count = 3
+cpu_cores      = 4
+cpu_memory     = 16
+gpu_node_count = 1
+gpu_type       = "l4"
+gpu_cores      = 8
+gpu_memory     = 32

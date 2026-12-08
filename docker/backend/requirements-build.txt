@@ -1,0 +1,7 @@
+# Build-time only: PyTorch + ONNX for model conversion + DVC (stage 1)
+torch==2.4.0
+onnx==1.17.0
+onnxruntime==1.19.0
+numpy==1.26.0
+# DVC: версионирование данных/моделей, fetch артефактов из DVC remote (S3)
+dvc==3.55.0

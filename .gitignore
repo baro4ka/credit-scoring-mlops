@@ -1,0 +1,38 @@
+# .gitignore
+
+# Terraform
+*.tfstate
+*.tfstate.*
+.terraform/
+*.tfvars
+!*.tfvars.example
+sa-key.json
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# DVC
+.dvc/cache/
+.dvc/tmp/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Model files — all small (<200KB), needed for Docker build
+# (no exclusions — ONNX/PT/npy/joblib committed to repo)
+
+# Logs
+*.log
+
+# Docker
+.docker/
