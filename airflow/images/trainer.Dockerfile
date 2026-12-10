@@ -11,5 +11,5 @@ RUN pip install --no-cache-dir \
     scikit-learn
 COPY scripts/ ./scripts/
 COPY data/ ./data/
-# Вход: DATA_PATH (новые данные, parquet/csv), OUTPUT_MODEL (candidate.pt)
-CMD ["sh", "-c", "python scripts/model_training/train.py"]
+# Вход: DATA_PATH (новые данные, csv/parquet), OUTPUT_MODEL (candidate.pt)
+CMD ["sh", "-c", "python scripts/model_training/train.py --data-path ${DATA_PATH:-data/UCI_Credit_Card.csv}"]

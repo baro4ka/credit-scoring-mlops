@@ -8,8 +8,9 @@ baseline, см. train_baseline.py.
 quantization). Выход — softmax по 2 классам (0/1 дефолт).
 
 Запуск:
-    python scripts/model_training/train.py            # полный датасет
+    python scripts/model_training/train.py            # полный датасет UCI
     python scripts/model_training/train.py --subsample # подвыборка 5k (быстро)
+    python scripts/model_training/train.py --data-path /data/new_batch.csv  # новые данные (Airflow)
 
 Артефакты в model/:
     credit_model.pt       — веса NN (state_dict)
@@ -54,8 +55,8 @@ class CreditScoringNN(nn.Module):
         return torch.softmax(self.net(x), dim=1)
 
 
-def prepare_data():
-    df = clean(load_raw())
+def prepare_data(data_path=None):
+    df = clean(load_raw(data_path) if data_path else load_raw())
     df = build_features(df)  # создаёт age_group + инженерные признаки (нужны для onehot_cols_for)
     onehot_cols = onehot_cols_for(df)
     X = build_matrix(df, onehot_cols).astype(np.float32)
@@ -63,10 +64,10 @@ def prepare_data():
     return X, y, onehot_cols, list(X.columns)
 
 
-def train(n_epochs=60, lr=1e-3, batch_size=256, seed=42):
+def train(n_epochs=60, lr=1e-3, batch_size=256, seed=42, data_path=None):
     torch.manual_seed(seed)
     np.random.seed(seed)
-    X, y, onehot_cols, feature_names = prepare_data()
+    X, y, onehot_cols, feature_names = prepare_data(data_path)
 
     X_train, X_test, y_train, y_test = train_test_split(
         X, y, test_size=0.2, stratify=y, random_state=seed
@@ -132,6 +133,7 @@ def train(n_epochs=60, lr=1e-3, batch_size=256, seed=42):
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Обучение NN на UCI Credit Card")
     parser.add_argument("--subsample", action="store_true", help="подвыборка 5k (быстрый прогон)")
+    parser.add_argument("--data-path", type=str, default=None, help="путь к CSV/parquet с новыми данными (по умолчанию UCI из data/)")
     args = parser.parse_args(argv)
     if args.subsample:
         import data as _d
@@ -142,7 +144,7 @@ def main(argv=None):
             return _orig().sample(5000, random_state=42)
 
         _d.load_raw = _sub
-    return train()
+    return train(data_path=args.data_path)
 
 
 if __name__ == "__main__":

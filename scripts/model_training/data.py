@@ -23,7 +23,10 @@ NUMERIC_BASE = ["LIMIT_BAL", "AGE"]
 
 
 def load_raw(path=RAW_CSV):
-    """Читает исходный CSV (UCI Credit Card)."""
+    """Читает исходные данные (CSV или parquet)."""
+    path = str(path)
+    if path.endswith(".parquet"):
+        return pd.read_parquet(path)
     return pd.read_csv(path)
 
 

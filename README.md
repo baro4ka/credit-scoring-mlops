@@ -166,3 +166,11 @@ kubectl rollout undo deployment/credit-backend
 | 6. Дрифт (Evidently) | ✅ | `drift_monitor/`, `k8s/drift/`, `test_drift.py` |
 | 7. Переобучение (Airflow) | ✅ | `airflow/dags/`, `drift_monitor/trigger_retraining.py` |
 | Документация | ✅ | `README.md`, `docs/` (вкл. `ab-testing.md`, runbooks) |
+
+## Отклонения от структуры ТЗ (осознанные)
+
+| # | Пункт ТЗ | Реализация | Обоснование |
+|---|---|---|---|
+| 1 | Отдельный Terraform-модуль **monitoring** | Мониторинг развёртывается K8s-манифестами (`k8s/monitoring/`), не Terraform-модулем | Terraform создаёт инфраструктуру (VPC, K8s, Storage); мониторинг — workload в кластере, управляется K8s-манифестами (как в курсе 23.11/25.11) |
+| 2 | Нагрузочное тестирование **GPU** | Только CPU (локально, 1 worker) | Модель малая (36→64→32→2, ~12 KB ONNX) — CPU оптимален; GPU node group (L4) есть в IaC для переобучения. Задокументировано в `docs/load_test_report.md` |
+| 3 | **Seldon Core** | Не реализован; A/B-тестирование через Istio (`k8s/istio/ab-testing.yaml`) | Seldon Core — опционально в ТЗ; Istio DestinationRule + VirtualService (90/10) покрывает use-case A/B без дополнительного managed-сервиса |
