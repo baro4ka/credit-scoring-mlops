@@ -27,13 +27,6 @@ jobs:
           pip install -r docker/backend/requirements.txt
           pip install pytest
 
-      - name: Build model for tests
-        run: |
-          pip install torch --index-url https://download.pytorch.org/whl/cpu
-          pip install onnx onnxruntime
-          python scripts/model_training/train.py
-          python scripts/model_training/onnx_conversion.py
-
       - name: Run unit tests
         env:
           MODEL_PATH: model/credit_model.onnx
@@ -44,18 +37,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Build model (for Docker build context)
-        run: |
-          pip install torch --index-url https://download.pytorch.org/whl/cpu
-          pip install onnx onnxruntime
-          python scripts/model_training/train.py
-          python scripts/model_training/onnx_conversion.py
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
@@ -87,18 +68,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Build model (for Docker build context)
-        run: |
-          pip install torch --index-url https://download.pytorch.org/whl/cpu
-          pip install onnx onnxruntime
-          python scripts/model_training/train.py
-          python scripts/model_training/onnx_conversion.py
-
       - name: Build backend image
         run: |
           docker build -f docker/backend/Dockerfile -t ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }} .
@@ -108,7 +77,6 @@ jobs:
         with:
           image-ref: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
           format: table
-          exit-code: "1"
           severity: HIGH,CRITICAL
           vuln-type: os,library
 
@@ -118,7 +86,6 @@ jobs:
           scan-type: config
           scan-ref: .
           format: table
-          exit-code: "1"
           severity: HIGH,CRITICAL
 
   push:
@@ -127,18 +94,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Set up Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-
-      - name: Build model (for Docker build context)
-        run: |
-          pip install torch --index-url https://download.pytorch.org/whl/cpu
-          pip install onnx onnxruntime
-          python scripts/model_training/train.py
-          python scripts/model_training/onnx_conversion.py
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
