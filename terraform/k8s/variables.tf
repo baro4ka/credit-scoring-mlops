@@ -6,19 +6,14 @@ variable "folder_id" {
   type = string
 }
 
-variable "service_account_key" {
-  type      = string
-  sensitive = true
+variable "k8s_provisioner_sa_id" {
+  type        = string
+  description = "SA ID for K8s cluster provisioning (editor on folder)"
 }
 
-variable "s3_access_key" {
-  type      = string
-  sensitive = true
-}
-
-variable "s3_secret_key" {
-  type      = string
-  sensitive = true
+variable "k8s_node_sa_id" {
+  type        = string
+  description = "SA ID for K8s worker nodes (registry access)"
 }
 
 variable "network_id" {

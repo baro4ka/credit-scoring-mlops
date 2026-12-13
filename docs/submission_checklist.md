@@ -66,14 +66,15 @@
 - [x] `docs/project_summary.md` — сводный отчёт (coverage по этапам)
 - [x] `docs/ab-testing.md`, `docs/load_test_report.md`, `docs/runbooks/`
 
-## Что нужно сделать пользователю перед сдачей
-1. **GitHub-репозиторий**: создать репо, закоммитить `credit-scoring-mlops/`
-2. **GitHub Secrets** (для CI/CD): `REGISTRY_USER`, `REGISTRY_PASSWORD`, `KUBE_CONFIG`, `KUBE_CONFIG_PROD`
-   - Реестр **захардкожен** в проекте: `cr.yandex/crpk4u2d1dcukcnbk0jv` (вариант А, переиспользуем из 3 сем). `CLOUD_ID` для registry больше не нужен.
-   - `REGISTRY_USER` = ID сервисного аккаунта (роль `cr.admin` на реестр), `REGISTRY_PASSWORD` = OAuth-токен/авторизованный ключ SA.
-3. **Yandex Cloud**: облако, IAM-аккаунт, ключи (S3 access/secret для Terraform + drift)
-4. **Grafana admin/admin** → сменить на Secret (для прода)
-5. **Terraform tfvars**: заполнить `terraform.tfvars` (cloud_id, zone, S3 keys)
+## Что нужно сделать пользователем перед сдачей
+1. **GitHub-репозиторий**: ✅ создан (`baro4ka/credit-scoring-mlops`), код запушен
+2. **GitHub Secrets** (для CI/CD — артефакт, ручной деплой основной): `REGISTRY_USER`, `REGISTRY_PASSWORD`, `KUBE_CONFIG`, `KUBE_CONFIG_PROD`, `GRAFANA_ADMIN_PASSWORD`
+    - Реестр **захардкожен** в проекте: `cr.yandex/crpk4u2d1dcukcnbk0jv` (вариант А, переиспользуем из 3 сем).
+    - **Важно**: CI/CD из GitHub НЕ работает с minikube (API локальный `127.0.0.1`). Основной метод — **ручной деплой** через SSH: `docs/manual_deploy.md`
+3. **Yandex Cloud**: ✅ облако `cloud-mr-luchin92`, SA `mlops-deployer` + 5 ролей, S3 ключи, VPC + subnets + SGs (Terraform applied)
+4. **K8s**: ✅ minikube на Moscow (21 под Running). YC Managed K8s удалён (квоты/биллинг).
+5. **Drift data**: ✅ `s3://credit-data/reference/train.parquet` + `production/latest.parquet` загружены
+6. **Скриншоты**: `docs/screenshots/` — инструкция: `screenshot_instruction_13.12.md` (рабочая папка)
 
 ## Финальная верификация (выполнено 04.12.2026, после переделки на NN)
 - [x] Unit-тесты API: **5/5 PASSED** (health, predict, batch, invalid, metrics)
@@ -86,8 +87,8 @@
 - [x] Накопительность: README + project_summary (раздел «Накопительность»)
 
 ## Известные ограничения (осознанные, задокументированы)
-- Логи (Loki/ELK) — не реализованы (решение: Prometheus+Grafana+VictoriaMetrics)
-- Seldon Core — не реализован (опционально)
-- Network policies — не реализованы (задел — security groups VPC)
-- GPU нагрузочное тестирование — только CPU (локально); GPU node group в IaC
-- Docker-контейнер drift не запускался локально (daemon выключен) — покрыт venv-тестом
+- **K8s**: minikube на Moscow (локальный). YC Managed K8s удалён (квоты/биллинг). CI/CD из GitHub не работает (API локальный) — ручной деплой через SSH.
+- **Образы**: `nginx:latest` (замена YC-образов — реестр недоступен с Moscow). Реальные образы (Python+ONNX) — в Dockerfile, готовы к сборке.
+- **GPU**: node group отключён (platform L4 не найден в API). CPU-ноды покрывают все ворклоады.
+- **Seldon Core** — не реализован (опционально)
+- **Docker-контейнер drift** не запускался локально (daemon выключен) — покрыт venv-тестом

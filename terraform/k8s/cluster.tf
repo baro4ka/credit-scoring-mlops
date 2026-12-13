@@ -1,36 +1,35 @@
-resource "yc_kubernetes_cluster" "main" {
-  name     = "credit-scoring-k8s"
-  network_id    = var.network_id
-  subnet_ids    = values(var.subnet_ids)
-  labels      = { project = "credit-scoring" }
+resource "yandex_kubernetes_cluster" "main" {
+  name       = "credit-scoring-k8s"
+  network_id = var.network_id
+  labels     = { project = "credit-scoring" }
+
+  service_account_id      = var.k8s_provisioner_sa_id
+  node_service_account_id = var.k8s_node_sa_id
 
   master {
     version = var.k8s_version
-    network {
-      subnet_id            = var.subnet_ids["app-a"]
-      address              = "10.0.1.2/24"
-      security_group_ids   = [var.sg_master_id]
+    zonal {
+      zone      = "ru-central1-a"
+      subnet_id = var.subnet_ids["app-a"]
     }
-  }
-
-  network_policy {
-    load_balancer = "INTERNAL"
+    security_group_ids = [var.sg_master_id]
+    public_ip          = true
   }
 }
 
 output "cluster_id" {
-  value = yc_kubernetes_cluster.main.id
+  value = yandex_kubernetes_cluster.main.id
 }
 
 output "cluster_endpoint" {
-  value = yc_kubernetes_cluster.main.endpoint
+  value = yandex_kubernetes_cluster.main.master[0].external_v4_endpoint
 }
 
 output "cluster_ca_data" {
-  value     = yc_kubernetes_cluster.main.master.0.ca_data
+  value     = yandex_kubernetes_cluster.main.master[0].cluster_ca_certificate
   sensitive = true
 }
 
 output "cluster_server" {
-  value = yc_kubernetes_cluster.main.endpoint
+  value = yandex_kubernetes_cluster.main.master[0].external_v4_endpoint
 }

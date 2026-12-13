@@ -2,25 +2,30 @@ terraform {
   required_version = ">= 1.5"
 
   required_providers {
-    yc = {
-      source  = "yandex-cloud/yc"
-      version = "~> 0.98"
+    yandex = {
+      source  = "yandex-cloud/yandex"
+      version = "= 0.264.0"
     }
   }
 
   backend "s3" {
+    # access_key/secret_key — из terraform.backend.hcl через -backend-config
+    # (в backend-блоке var.* использовать нельзя)
     bucket         = "credit-scoring-tfstate"
     key            = "network.tfstate"
     region         = "ru-central1"
     endpoint       = "https://storage.yandexcloud.net"
-    access_key     = var.s3_access_key
-    secret_key     = var.s3_secret_key
-    force_path_style = true
+    use_path_style              = true
+    skip_region_validation      = true
+    skip_credentials_validation = true
+    skip_metadata_api_check     = true
+    skip_requesting_account_id  = true
   }
 }
 
-provider "yc" {
-  service_account_key = var.service_account_key
-  cloud_id            = var.cloud_id
-  folder_id           = var.folder_id
+provider "yandex" {
+  # путь к sa-key.json (в .tfvars функции file() вызывать нельзя)
+  service_account_key_file = "${path.module}/sa-key.json"
+  cloud_id                 = var.cloud_id
+  folder_id                = var.folder_id
 }

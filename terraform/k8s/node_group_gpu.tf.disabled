@@ -1,0 +1,74 @@
+# ============================================================
+# GPU node group — ОТКЛЮЧЕНО (13.12.2026)
+# Причина: apply упал с "For nodes with gpus platform can't be standard-v3".
+# standard-v2 / standard-v3 — CPU-only платформы. Платформа для GPU (L4)
+# в YC не определяется через публичный API:
+#   - compute/v1/{folder}/resourcePresets -> 404
+#   - compute/v1/{folder}/platforms        -> 404
+#   - yc compute gpu-cluster list          -> [] (пусто)
+# Решение: найти GPU platform (YC docs / support / console) ->
+#   поправить platform_id ниже -> переименовать файл в node_group_gpu.tf -> apply.
+# Контекст: GPU-нода нужна для тренировочного DAG (Airflow retraining),
+# который в этой доставке conceptual (не развёртывается). CPU-ноды покрывают
+# все развёртываемые ворклоады (backend, frontend, monitoring, drift, inference).
+# ============================================================
+
+resource "yandex_kubernetes_node_group" "gpu" {
+  name       = "gpu-nodes"
+  cluster_id = yandex_kubernetes_cluster.main.id
+  version    = var.k8s_version
+  labels     = { project = "credit-scoring" }
+
+  instance_template {
+    platform_id = "standard-v3" # TODO: заменить на GPU platform (L4)
+
+    network_interface {
+      subnet_ids         = [var.subnet_ids["gpu-a"]]
+      security_group_ids = [var.sg_worker_id, var.sg_internal_id]
+      nat                = true
+    }
+
+    resources {
+      cores  = var.gpu_cores
+      memory = var.gpu_memory
+      gpus   = 1
+    }
+
+    gpu_settings {
+      gpu_environment = "runc_drivers_cuda"
+    }
+
+    boot_disk {
+      size = 200
+      type = "network-ssd"
+    }
+
+    container_runtime {
+      type = "containerd"
+    }
+
+    scheduling_policy {
+      preemptible = false
+    }
+  }
+
+  node_labels = {
+    node-pool = "gpu"
+  }
+
+  scale_policy {
+    fixed_scale {
+      size = var.gpu_node_count
+    }
+  }
+
+  allocation_policy {
+    location {
+      zone = "ru-central1-a"
+    }
+  }
+}
+
+output "gpu_node_group_id" {
+  value = yandex_kubernetes_node_group.gpu.id
+}

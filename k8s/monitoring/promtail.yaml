@@ -30,14 +30,17 @@ data:
           - source_labels: ["__meta_kubernetes_pod_label_app"]
             target_label: app
         pipeline_stages:
-          - json:
-              expressions:
-                event: event
-                n: n
-                latency_ms: latency_ms
-          - timestamp:
-              source: timestamp
-              format: RFC3339
+          - match:
+              selector: '{app="credit-backend"}'
+              stages:
+                - json:
+                    expressions:
+                      event: event
+                      latency_ms: latency_ms
+                    drop_original: true
+                - timestamp:
+                    source: timestamp
+                    format: RFC3339
 ---
 apiVersion: v1
 kind: ServiceAccount

@@ -3,9 +3,8 @@
 
 cloud_id            = "b1g..."
 folder_id           = "b1g..."
-service_account_key = file("../network/sa-key.json")
-s3_access_key       = "AQAC..."
-s3_secret_key       = "Ay..."
+# service_account_key: main.tf читает ../network/sa-key.json через file()
+# s3_access_key/s3_secret_key: в terraform.backend.hcl (init -backend-config=terraform.backend.hcl)
 
 network_id = "e9b..."
 subnet_ids = {
