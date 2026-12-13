@@ -62,6 +62,16 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      - name: Build drift-monitor image
+        uses: docker/build-push-action@v6
+        with:
+          context: drift_monitor
+          file: drift_monitor/Dockerfile
+          tags: ${{ env.REGISTRY }}/credit-drift-monitor:${{ github.sha }}
+          push: false
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
   scan:
     needs: build
     runs-on: ubuntu-latest
@@ -123,6 +133,20 @@ jobs:
           username: ${{ secrets.REGISTRY_USER }}
           password: ${{ secrets.REGISTRY_PASSWORD }}
 
+      - name: Build and push drift-monitor
+        uses: docker/build-push-action@v6
+        with:
+          context: drift_monitor
+          file: drift_monitor/Dockerfile
+          tags: |
+            ${{ env.REGISTRY }}/credit-drift-monitor:${{ github.sha }}
+            ${{ env.REGISTRY }}/credit-drift-monitor:latest
+          push: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          username: ${{ secrets.REGISTRY_USER }}
+          password: ${{ secrets.REGISTRY_PASSWORD }}
+
   deploy-staging:
     needs: push
     runs-on: ubuntu-latest
@@ -140,29 +164,53 @@ jobs:
           export KUBECONFIG=$(pwd)/kubeconfig
           kubectl cluster-info
 
+      - name: Ensure namespaces
+        run: |
+          kubectl get namespace staging 2>/dev/null || kubectl create namespace staging
+          kubectl get namespace monitoring 2>/dev/null || kubectl create namespace monitoring
+
+      - name: Apply monitoring stack (idempotent)
+        run: |
+          kubectl apply -f k8s/monitoring/
+          kubectl -n monitoring create secret generic grafana-admin \
+            --from-literal=GF_SECURITY_ADMIN_USER=admin \
+            --from-literal=GF_SECURITY_ADMIN_PASSWORD="${{ secrets.GRAFANA_ADMIN_PASSWORD }}" \
+            --dry-run=client -o yaml | kubectl apply -f -
+          kubectl -n monitoring rollout restart deployment/grafana
+          kubectl -n monitoring rollout status deployment/grafana --timeout=120s
+
+      - name: Apply staging manifests
+        run: |
+          kubectl apply -f k8s/backend/ -n staging
+          kubectl apply -f k8s/frontend/ -n staging
+          kubectl apply -f k8s/ingress.yaml -n staging
+          kubectl apply -f k8s/hpa/ -n staging
+          kubectl apply -f k8s/network-policies.yaml -n staging
+
       - name: Deploy to staging
         run: |
-          kubectl -n default set image deployment/credit-backend \
+          kubectl -n staging set image deployment/credit-backend \
             backend=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
-          kubectl -n default rollout status deployment/credit-backend --timeout=120s
+          kubectl -n staging rollout status deployment/credit-backend --timeout=120s
 
-      - name: Port-forward backend
+      - name: Run load tests (port-forward + locust)
         run: |
-          kubectl -n default port-forward svc/credit-backend 8000:80 &
+          kubectl -n staging port-forward svc/credit-backend 8000:80 &
+          PF_PID=$!
           sleep 5
-
-      - name: Run load tests
-        run: |
           pip install locust
           locust -f tests/load/test_load.py --headless -u 50 -r 10 -t 60s \
             --host http://localhost:8000
+          RC=$?
+          kill $PF_PID 2>/dev/null
+          exit $RC
 
       - name: Auto-rollback on failure
         if: failure()
         run: |
           echo "Deploy failed, rolling back..."
-          kubectl -n default rollout undo deployment/credit-backend
-          kubectl -n default rollout status deployment/credit-backend --timeout=120s
+          kubectl -n staging rollout undo deployment/credit-backend
+          kubectl -n staging rollout status deployment/credit-backend --timeout=120s
 
   deploy-production:
     needs: deploy-staging
@@ -182,15 +230,26 @@ jobs:
           export KUBECONFIG=$(pwd)/kubeconfig
           kubectl cluster-info
 
+      - name: Ensure namespace
+        run: kubectl get namespace production 2>/dev/null || kubectl create namespace production
+
+      - name: Apply production manifests
+        run: |
+          kubectl apply -f k8s/backend/ -n production
+          kubectl apply -f k8s/frontend/ -n production
+          kubectl apply -f k8s/ingress.yaml -n production
+          kubectl apply -f k8s/hpa/ -n production
+          kubectl apply -f k8s/network-policies.yaml -n production
+
       - name: Deploy to production
         run: |
-          kubectl -n default set image deployment/credit-backend \
+          kubectl -n production set image deployment/credit-backend \
             backend=${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
-          kubectl -n default rollout status deployment/credit-backend --timeout=120s
+          kubectl -n production rollout status deployment/credit-backend --timeout=120s
 
       - name: Auto-rollback on failure
         if: failure()
         run: |
           echo "Production deploy failed, rolling back..."
-          kubectl -n default rollout undo deployment/credit-backend
-          kubectl -n default rollout status deployment/credit-backend --timeout=120s
+          kubectl -n production rollout undo deployment/credit-backend
+          kubectl -n production rollout status deployment/credit-backend --timeout=120s

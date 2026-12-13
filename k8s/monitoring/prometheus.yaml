@@ -95,7 +95,7 @@ data:
             annotations:
               summary: "Error rate > 5% for 5 minutes"
               description: "High error rate detected on credit-backend"
-              runbook_url: "https://github.com/YOUR_ORG/credit-scoring-mlops/blob/main/docs/runbooks/high-error-rate.md"
+              runbook_url: "https://github.com/baro4ka/credit-scoring-mlops/blob/main/docs/runbooks/high-error-rate.md"
 
           - alert: HighLatencyP99
             expr: histogram_quantile(0.99, rate(http_request_duration_seconds_bucket{job="credit-backend"}[5m])) > 0.5
@@ -105,17 +105,17 @@ data:
             annotations:
               summary: "p99 latency > 500ms for 5 minutes"
               description: "High p99 latency on credit-backend"
-              runbook_url: "https://github.com/YOUR_ORG/credit-scoring-mlops/blob/main/docs/runbooks/high-latency.md"
+              runbook_url: "https://github.com/baro4ka/credit-scoring-mlops/blob/main/docs/runbooks/high-latency.md"
 
           - alert: PodRestarting
-            expr: rate(kube_pod_container_status_restarts_total{namespace="default", pod=~"credit-backend.*"}[15m]) > 0
+            expr: rate(kube_pod_container_status_restarts_total{namespace=~"staging|production", pod=~"credit-backend.*"}[15m]) > 0
             for: 5m
             labels:
               severity: warning
             annotations:
               summary: "Pod {{ $labels.pod }} is restarting"
               description: "Pod {{ $labels.pod }} has restarted {{ $value }} times in 15m"
-              runbook_url: "https://github.com/YOUR_ORG/credit-scoring-mlops/blob/main/docs/runbooks/pod-restarts.md"
+              runbook_url: "https://github.com/baro4ka/credit-scoring-mlops/blob/main/docs/runbooks/pod-restarts.md"
 
           - alert: HighModelInferenceLatency
             expr: histogram_quantile(0.99, rate(model_inference_latency_seconds_bucket[5m])) > 0.1
@@ -125,7 +125,7 @@ data:
             annotations:
               summary: "Model inference p99 > 100ms"
               description: "ONNX model inference is slow"
-              runbook_url: "https://github.com/YOUR_ORG/credit-scoring-mlops/blob/main/docs/runbooks/model-latency.md"
+              runbook_url: "https://github.com/baro4ka/credit-scoring-mlops/blob/main/docs/runbooks/model-latency.md"
 
           - alert: PodOOMKilled
             expr: kube_pod_container_status_last_terminated_reason{reason="OOMKilled"} == 1
@@ -135,7 +135,7 @@ data:
             annotations:
               summary: "Pod {{ $labels.pod }} OOMKilled"
               description: "Container in pod {{ $labels.pod }} was OOMKilled"
-              runbook_url: "https://github.com/YOUR_ORG/credit-scoring-mlops/blob/main/docs/runbooks/pod-oom.md"
+              runbook_url: "https://github.com/baro4ka/credit-scoring-mlops/blob/main/docs/runbooks/pod-oom.md"
 
 ---
 apiVersion: apps/v1

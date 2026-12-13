@@ -109,6 +109,8 @@
 | 3 | **Seldon Core** | Не реализован; A/B-тестирование через Istio (`k8s/istio/ab-testing.yaml`) | Seldon Core — опционально в ТЗ; Istio DestinationRule + VirtualService (90/10) покрывает use-case A/B без дополнительного managed-сервиса |
 | 4 | **Grafana admin** | Пароль в Secret (`grafana-admin`, значение CHANGE_ME заменить при деплое) | Стандартная практика: секреты не в репо |
 | 5 | **Airflow-переобучение** | DAG оркестрирует поток, `train.py` принимает `--data-path` (по умолчанию UCI) | При переобучении Airflow передаёт путь к новым данным из шага download |
+| 6 | **Ingress-контроллер / внешний URL** | Ingress-манифест есть, ingress-nginx не развёрнут; внешний доступ — `kubectl port-forward` | Манифест закрывает ТЗ «Service + Ingress»; для демо достаточно port-forward |
+| 7 | **Staging/Production** | Один кластер, 2 namespace (`staging` + `production`), мониторинг общий (`monitoring`) | ТЗ «auto-deploy staging/production» закрыто namespace-разделением |
 
 ## Накопительность (продолжение прошлых работ)
 

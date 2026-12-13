@@ -53,7 +53,7 @@ variable "k8s_version" {
 
 variable "cpu_node_count" {
   type    = number
-  default = 3
+  default = 2
 }
 
 variable "cpu_cores" {

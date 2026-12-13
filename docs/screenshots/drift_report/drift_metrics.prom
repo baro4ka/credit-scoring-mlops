@@ -1,0 +1,17 @@
+# HELP drift_detected Whether drift was detected (1/0)
+# TYPE drift_detected gauge
+drift_detected 1
+# HELP drift_share_of_columns Share of drifted feature columns
+# TYPE drift_share_of_columns gauge
+drift_share_of_columns 0.4000
+# HELP model_f1_score Model F1 score
+# TYPE model_f1_score gauge
+model_f1_score{period="baseline"} 0.7958
+model_f1_score{period="current"} 0.3010
+# HELP model_accuracy Model accuracy
+# TYPE model_accuracy gauge
+model_accuracy{period="baseline"} 0.8968
+model_accuracy{period="current"} 0.4981
+# HELP drift_target_psi PSI of target distribution (concept drift proxy)
+# TYPE drift_target_psi gauge
+drift_target_psi 0.0004

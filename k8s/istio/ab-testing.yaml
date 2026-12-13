@@ -2,7 +2,7 @@ apiVersion: networking.istio.io/v1beta1
 kind: DestinationRule
 metadata:
   name: credit-backend
-  namespace: default
+  # namespace задаётся при apply (Istio — опционально, в кластере не установлен)
 spec:
   host: credit-backend
   subsets:
@@ -17,7 +17,7 @@ apiVersion: networking.istio.io/v1beta1
 kind: VirtualService
 metadata:
   name: credit-backend
-  namespace: default
+  # namespace задаётся при apply (Istio — опционально, в кластере не установлен)
 spec:
   hosts:
     - credit-backend

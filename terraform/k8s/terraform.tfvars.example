@@ -20,7 +20,7 @@ sg_worker_id   = "9pk..."
 sg_internal_id = "9pk..."
 
 k8s_version    = "1.30"
-cpu_node_count = 3
+cpu_node_count = 2
 cpu_cores      = 4
 cpu_memory     = 16
 gpu_node_count = 1

@@ -2,7 +2,7 @@ apiVersion: autoscaling/v2
 kind: HorizontalPodAutoscaler
 metadata:
   name: credit-backend-hpa
-  namespace: default
+  # namespace задаётся при apply: kubectl apply -f ... -n staging|production
 spec:
   scaleTargetRef:
     apiVersion: apps/v1

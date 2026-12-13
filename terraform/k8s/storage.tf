@@ -28,6 +28,10 @@ variable "folder_id" {
   type = string
 }
 
+# Бакет credit-scoring-tfstate НЕ создаётся Terraform: он нужен для S3-backend
+# ДО terraform init (chicken-and-egg), поэтому создаётся вручную:
+#   yc storage bucket create --name credit-scoring-tfstate
+
 resource "yc_object_storage_bucket" "credit_data" {
   bucket          = "credit-data"
   storage_class   = "STANDARD"
@@ -35,17 +39,6 @@ resource "yc_object_storage_bucket" "credit_data" {
   hmac_enabled    = true
 }
 
-resource "yc_object_storage_bucket" "tfstate" {
-  bucket          = "credit-scoring-tfstate"
-  storage_class   = "STANDARD"
-  folder_id       = var.folder_id
-  hmac_enabled    = true
-}
-
 output "credit_data_bucket" {
   value = yc_object_storage_bucket.credit_data.bucket
-}
-
-output "tfstate_bucket" {
-  value = yc_object_storage_bucket.tfstate.bucket
 }

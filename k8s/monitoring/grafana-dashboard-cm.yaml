@@ -80,7 +80,7 @@ data:
           "type": "timeseries",
           "gridPos": {"h": 8, "w": 12, "x": 0, "y": 16},
           "targets": [
-            {"expr": "rate(container_cpu_usage_seconds_total{namespace=\"default\", pod=~\"credit-backend.*\"}[5m])", "legendFormat": "{{pod}}"}
+            {"expr": "rate(container_cpu_usage_seconds_total{namespace=~\"staging|production\", pod=~\"credit-backend.*\"}[5m])", "legendFormat": "{{pod}}"}
           ]
         },
         {
@@ -88,7 +88,7 @@ data:
           "type": "timeseries",
           "gridPos": {"h": 8, "w": 12, "x": 12, "y": 16},
           "targets": [
-            {"expr": "container_memory_working_set_bytes{namespace=\"default\", pod=~\"credit-backend.*\"}", "legendFormat": "{{pod}}"}
+            {"expr": "container_memory_working_set_bytes{namespace=~\"staging|production\", pod=~\"credit-backend.*\"}", "legendFormat": "{{pod}}"}
           ]
         },
         {
@@ -153,7 +153,7 @@ data:
           "gridPos": {"h": 10, "w": 24, "x": 0, "y": 40},
           "datasource": {"type": "loki", "uid": "loki"},
           "targets": [
-            {"expr": "{kubernetes_namespace=\"default\", container=\"backend\"} | json", "refId": "A"}
+            {"expr": "{kubernetes_namespace=~\"staging|production\", container=\"backend\"} | json", "refId": "A"}
           ],
           "options": {"showTime": true, "wrapLogMessage": true, "sortOrder": "Descending"}
         },
@@ -163,7 +163,7 @@ data:
           "gridPos": {"h": 10, "w": 24, "x": 0, "y": 50},
           "datasource": {"type": "loki", "uid": "loki"},
           "targets": [
-            {"expr": "{kubernetes_namespace=\"default\", container=\"backend\"} |= `\"event\":\"prediction\"`", "refId": "A"}
+            {"expr": "{kubernetes_namespace=~\"staging|production\", container=\"backend\"} |= `\"event\":\"prediction\"`", "refId": "A"}
           ],
           "options": {"showTime": true, "wrapLogMessage": true, "sortOrder": "Descending"}
         }

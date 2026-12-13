@@ -1,0 +1,33 @@
+{
+  "timestamp": "20261213_133650",
+  "data_drift": {
+    "detected": false,
+    "share_of_drifted_columns": 0.4,
+    "drifted_columns": [],
+    "engine": "evidently"
+  },
+  "model_quality": {
+    "baseline": {
+      "f1": 0.795778364116095,
+      "accuracy": 0.8968,
+      "roc_auc": 0.8954876440831084
+    },
+    "current": {
+      "f1": 0.3010213556174559,
+      "accuracy": 0.4981333333333333,
+      "roc_auc": 0.4978654956906008
+    },
+    "f1_drop": 0.49475700849863913
+  },
+  "performance_decay": {
+    "detected": true,
+    "f1_drop": 0.49475700849863913,
+    "threshold": 0.05
+  },
+  "concept_drift": {
+    "detected": true,
+    "target_psi": 0.0003592583752714763,
+    "threshold": 0.2
+  },
+  "drift_detected": true
+}

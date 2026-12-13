@@ -8,12 +8,15 @@
 #   prometheus    -> backend (8000, scrape), frontend (8000, scrape)
 #   promtail      -> loki (3100, push логов)
 #   dns           -> все (53)
+#
+# Примечание: политики для окружений НЕ имеют явного namespace —
+# применяются через `kubectl apply -f k8s/network-policies.yaml -n staging|production`.
+# Политика allow-promtail-to-loki — в namespace monitoring (явно).
 ---
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-ingress-to-frontend
-  namespace: default
 spec:
   podSelector:
     matchLabels:
@@ -32,7 +35,6 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-frontend-to-backend
-  namespace: default
 spec:
   podSelector:
     matchLabels:
@@ -71,7 +73,6 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-prometheus-scrape-frontend
-  namespace: default
 spec:
   podSelector:
     matchLabels:
@@ -113,7 +114,6 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-dns-egress
-  namespace: default
 spec:
   podSelector: {}
   policyTypes: ["Egress"]
