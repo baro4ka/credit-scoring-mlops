@@ -75,6 +75,8 @@ spec:
           volumeMounts:
             - name: datasources
               mountPath: /etc/grafana/provisioning/datasources
+            - name: dashboards-provider
+              mountPath: /etc/grafana/provisioning/dashboards
             - name: dashboards
               mountPath: /var/lib/grafana/dashboards
             - name: storage
@@ -96,6 +98,9 @@ spec:
         - name: datasources
           configMap:
             name: grafana-datasource
+        - name: dashboards-provider
+          configMap:
+            name: grafana-dashboards-provider
         - name: dashboards
           configMap:
             name: credit-mlops-dashboard

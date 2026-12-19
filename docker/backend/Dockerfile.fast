@@ -1,0 +1,20 @@
+# Backend: runtime-only (ONNX уже собран в model/)
+# Multi-stage: builder (deps) → runtime (app + model)
+FROM python:3.11-slim AS builder
+WORKDIR /app
+COPY docker/backend/requirements.txt ./requirements.txt
+RUN pip install --no-cache-dir --prefix=/install -r requirements.txt
+
+FROM python:3.11-slim
+WORKDIR /app
+COPY --from=builder /install /usr/local
+COPY docker/backend/app/ ./app/
+COPY model/credit_model.onnx ./model/credit_model.onnx
+COPY model/credit_model.onnx.data ./model/credit_model.onnx.data
+COPY model/feature_spec.json ./model/feature_spec.json
+COPY model/scaler_mean.npy ./model/scaler_mean.npy
+COPY model/scaler_scale.npy ./model/scaler_scale.npy
+EXPOSE 8000
+ENV MODEL_PATH=/app/model/credit_model.onnx
+ENV MODEL_DIR=/app/model
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
