@@ -5,22 +5,22 @@ resource "yandex_kubernetes_node_group" "cpu" {
   labels     = { project = "credit-scoring" }
 
   instance_template {
-    platform_id = "standard-v3" # standard-v2 — нет ресурсов в ru-central1-a (36 мин аллокации), переключаюсь на v3
+    platform_id = "standard-v3"
 
     network_interface {
-      subnet_ids         = [var.subnet_ids["app-a"]] # ru-central1-a (доступна для VM, проверено пользователем)
+      subnet_ids         = [var.subnet_ids["app-d"]]
       security_group_ids = [var.sg_worker_id, var.sg_internal_id]
       nat                = true
     }
 
     resources {
-      cores         = var.cpu_cores
-      memory        = var.cpu_memory
+      cores         = 2
+      memory        = 4
       core_fraction = 100
     }
 
     boot_disk {
-      size = 30 # K8s node group min = 30 ГБ, квота SSD поднята до 40 ГБ
+      size = 30
       type = "network-ssd"
     }
 
@@ -29,7 +29,7 @@ resource "yandex_kubernetes_node_group" "cpu" {
     }
 
     scheduling_policy {
-      preemptible = true # эфемерный запуск (дешевле в 2-3 раза)
+      preemptible = false
     }
   }
 
@@ -39,16 +39,22 @@ resource "yandex_kubernetes_node_group" "cpu" {
 
   scale_policy {
     auto_scale {
-      initial = 1 # эфемерный запуск: 1 нода (дешевле)
+      initial = 1
       min     = 1
-      max     = 3
+      max     = 2
     }
   }
 
   allocation_policy {
     location {
-      zone = "ru-central1-a" # ru-central1-a (доступна для VM, проверено пользователем)
+      zone = "ru-central1-d"
     }
+  }
+
+  timeouts {
+    create = "20m"
+    update = "20m"
+    delete = "20m"
   }
 }
 

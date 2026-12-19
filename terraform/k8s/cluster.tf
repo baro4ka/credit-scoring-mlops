@@ -9,11 +9,17 @@ resource "yandex_kubernetes_cluster" "main" {
   master {
     version = var.k8s_version
     zonal {
-      zone      = "ru-central1-a"
-      subnet_id = var.subnet_ids["app-a"]
+      zone      = "ru-central1-d"
+      subnet_id = var.subnet_ids["app-d"]
     }
     security_group_ids = [var.sg_master_id]
     public_ip          = true
+  }
+
+  timeouts {
+    create = "20m"
+    update = "20m"
+    delete = "20m"
   }
 }
 
